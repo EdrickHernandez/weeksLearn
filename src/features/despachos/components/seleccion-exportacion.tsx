@@ -10,6 +10,55 @@ export type SeleccionExportacionProps = {
 
 const IDS_VACIOS = new Set<string>()
 
+type SeleccionContextValue = {
+  modoSeleccion: boolean
+  idsSeleccionados: ReadonlySet<string>
+  todosSeleccionados: boolean
+  alternarDespacho: (id: string) => void
+  alternarTodos: () => void
+}
+
+const SeleccionContext = React.createContext<SeleccionContextValue | null>(null)
+
+export function useSeleccionExportacion(): SeleccionContextValue | null {
+  return React.useContext(SeleccionContext)
+}
+
+/** Celda que vive en la misma fila grid que el despacho. */
+export function CheckboxSeleccion({ id, etiqueta }: { id: string; etiqueta: string }) {
+  const seleccion = useSeleccionExportacion()
+  if (!seleccion?.modoSeleccion) return null
+
+  return (
+    <span className="celda-seleccion">
+      <input
+        type="checkbox"
+        checked={seleccion.idsSeleccionados.has(id)}
+        onChange={() => seleccion.alternarDespacho(id)}
+        aria-label={etiqueta}
+      />
+    </span>
+  )
+}
+
+/** Celda de cabecera para seleccionar todas las filas visibles. */
+export function CheckboxTodosSeleccion({ cantidad }: { cantidad: number }) {
+  const seleccion = useSeleccionExportacion()
+  if (!seleccion?.modoSeleccion) return null
+
+  return (
+    <span className="celda-seleccion">
+      <input
+        type="checkbox"
+        checked={seleccion.todosSeleccionados}
+        onChange={seleccion.alternarTodos}
+        disabled={cantidad === 0}
+        aria-label="Seleccionar todos los despachos visibles"
+      />
+    </span>
+  )
+}
+
 /**
  * Coordina la selección temporal del conjunto visible.
  * Los ids ya existen en cada despacho; este componente solo guarda cuáles
@@ -66,61 +115,47 @@ export function SeleccionExportacion({
     onExportar([...idsSeleccionados])
   }
 
-  return (
-    <section className="seleccion-exportacion" aria-label="Selección para exportar">
-      <div className="seleccion-exportacion-acciones">
-        <div className="seleccion-exportacion-resumen">{resumen}</div>
-        {!modoSeleccion ? (
-          <button type="button" onClick={() => setModoSeleccion(true)}>
-            Marcar para exportar
-          </button>
-        ) : (
-          <>
-            <span className="muted" aria-live="polite">
-              {idsSeleccionados.size} seleccionados
-            </span>
-            <button
-              type="button"
-              onClick={exportarSeleccionados}
-              disabled={idsSeleccionados.size === 0}
-            >
-              Exportar seleccionados
-            </button>
-            <button type="button" className="btn-ghost" onClick={cancelar}>
-              Cancelar
-            </button>
-          </>
-        )}
-      </div>
+  const contextValue = {
+    modoSeleccion,
+    idsSeleccionados,
+    todosSeleccionados,
+    alternarDespacho,
+    alternarTodos,
+  }
 
-      {modoSeleccion ? (
-        <div className="seleccion-exportacion-cuerpo">
-          <aside className="seleccion-exportacion-gutter" aria-label="Despachos seleccionables">
-            <label className="seleccion-exportacion-cabecera">
-              <input
-                type="checkbox"
-                checked={todosSeleccionados}
-                onChange={alternarTodos}
-                disabled={despachos.length === 0}
-                aria-label="Seleccionar todos los despachos visibles"
-              />
-            </label>
-            {despachos.map((despacho) => (
-              <label className="seleccion-exportacion-checkbox" key={despacho.id}>
-                <input
-                  type="checkbox"
-                  checked={idsSeleccionados.has(despacho.id)}
-                  onChange={() => alternarDespacho(despacho.id)}
-                  aria-label={`Seleccionar despacho ${despacho.numeroDocumento}`}
-                />
-              </label>
-            ))}
-          </aside>
-          <div className="seleccion-exportacion-lista">{children}</div>
+  return (
+    <SeleccionContext.Provider value={contextValue}>
+      <section
+        className={`seleccion-exportacion${modoSeleccion ? ' modo-seleccion' : ''}`}
+        aria-label="Selección para exportar"
+      >
+        <div className="seleccion-exportacion-acciones">
+          <div className="seleccion-exportacion-resumen">{resumen}</div>
+          {!modoSeleccion ? (
+            <button type="button" onClick={() => setModoSeleccion(true)}>
+              Marcar para exportar
+            </button>
+          ) : (
+            <>
+              <span className="muted" aria-live="polite">
+                {idsSeleccionados.size} seleccionados
+              </span>
+              <button
+                type="button"
+                onClick={exportarSeleccionados}
+                disabled={idsSeleccionados.size === 0}
+              >
+                Exportar seleccionados
+              </button>
+              <button type="button" className="btn-ghost" onClick={cancelar}>
+                Cancelar
+              </button>
+            </>
+          )}
         </div>
-      ) : (
-        children
-      )}
-    </section>
+
+        {children}
+      </section>
+    </SeleccionContext.Provider>
   )
 }

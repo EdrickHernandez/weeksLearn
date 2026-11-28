@@ -1,6 +1,11 @@
 import * as React from 'react'
 import type { Despacho } from '../schemas'
 import { formatClp, sumBultos } from '../service'
+import {
+  CheckboxSeleccion,
+  CheckboxTodosSeleccion,
+  useSeleccionExportacion,
+} from './seleccion-exportacion'
 
 /** Solo día-mes ("04-11"): la lista de jornada es idéntica a la del historial. */
 const FORMATO_FECHA = new Intl.DateTimeFormat('es-CL', {
@@ -26,7 +31,8 @@ export function DespachosLista({ despachos, onAbrirFicha }: DespachosListaProps)
         {/* Cabecera visual de columnas (solo guía al ojo): los lectores de
             pantalla obtienen el contenido de las celdas, que se describen
             solas — mismo patrón que la cabecera de la jornada. */}
-        <div className="fila-despacho fila-cabecera" aria-hidden="true">
+        <div className="fila-despacho fila-cabecera">
+          <CheckboxTodosSeleccion cantidad={despachos.length} />
           <span>Fecha</span>
           <span>Doc.</span>
           <span>Guía</span>
@@ -57,22 +63,34 @@ type DespachoFilaHistoricaProps = {
 }
 
 function DespachoFilaHistorica({ despacho, onAbrirFicha }: DespachoFilaHistoricaProps) {
+  const seleccion = useSeleccionExportacion()
+  const enModoSeleccion = seleccion?.modoSeleccion ?? false
   const abrir = () => onAbrirFicha(despacho)
 
   return (
     <article
-      className={`fila-despacho${despacho.entregado ? ' fila-entregada' : ''}`}
-      role="button"
-      tabIndex={0}
-      title="Abrir ficha del despacho"
-      onClick={abrir}
-      onKeyDown={(e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault()
-          abrir()
-        }
-      }}
+      className={`fila-despacho${despacho.entregado ? ' fila-entregada' : ''}${
+        enModoSeleccion ? ' fila-con-seleccion' : ''
+      }`}
+      role={enModoSeleccion ? undefined : 'button'}
+      tabIndex={enModoSeleccion ? undefined : 0}
+      title={enModoSeleccion ? undefined : 'Abrir ficha del despacho'}
+      onClick={enModoSeleccion ? undefined : abrir}
+      onKeyDown={
+        enModoSeleccion
+          ? undefined
+          : (e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault()
+                abrir()
+              }
+            }
+      }
     >
+      <CheckboxSeleccion
+        id={despacho.id}
+        etiqueta={`Seleccionar despacho ${despacho.numeroDocumento}`}
+      />
       <time className="fila-hora" dateTime={despacho.despachadoAt}>
         {FORMATO_FECHA.format(new Date(despacho.despachadoAt))}
       </time>

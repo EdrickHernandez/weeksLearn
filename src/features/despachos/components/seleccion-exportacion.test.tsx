@@ -2,7 +2,8 @@ import { cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Despacho } from '../schemas'
-import { SeleccionExportacion } from './seleccion-exportacion'
+import { DespachoFila } from './despacho-fila'
+import { CheckboxTodosSeleccion, SeleccionExportacion } from './seleccion-exportacion'
 
 function despacho(id: string, numeroDocumento: string): Despacho {
   return {
@@ -36,7 +37,12 @@ const despachos = [despacho('id-1', 'B-1'), despacho('id-2', 'B-2')]
 function renderSeleccion(onExportar = vi.fn(), visibles = despachos) {
   return render(
     <SeleccionExportacion despachos={visibles} onExportar={onExportar}>
-      <div>Filas visibles</div>
+      <div className="fila-despacho fila-cabecera">
+        <CheckboxTodosSeleccion cantidad={visibles.length} />
+      </div>
+      {visibles.map((registro) => (
+        <DespachoFila key={registro.id} despacho={registro} onAbrirFicha={vi.fn()} />
+      ))}
     </SeleccionExportacion>,
   )
 }
@@ -87,7 +93,7 @@ describe('SeleccionExportacion', () => {
 
     vistaInicial.rerender(
       <SeleccionExportacion despachos={[despachos[1]]} onExportar={onExportar}>
-        <div>Filas visibles</div>
+        <DespachoFila despacho={despachos[1]} onAbrirFicha={vi.fn()} />
       </SeleccionExportacion>,
     )
 
