@@ -21,6 +21,7 @@ import { EntregaForm } from '~/features/despachos/components/entrega-form'
 import { DespachoFila } from '~/features/despachos/components/despacho-fila'
 import { DespachosLista } from '~/features/despachos/components/despachos-lista'
 import { SeleccionExportacion } from '~/features/despachos/components/seleccion-exportacion'
+import { CheckboxTodosSeleccion } from '~/features/despachos/components/seleccion-exportacion'
 import { TabsVistas } from '~/features/despachos/components/tabs-vistas'
 import { useDespachosQuery } from '~/features/despachos/queries/use-despachos'
 import { exportarFiltro, exportarJornada } from '~/features/despachos/exportar-jornada'
@@ -292,7 +293,8 @@ export function DashboardPage() {
                   {/* Cabecera visual de columnas (solo guía al ojo): los
                       lectores de pantalla obtienen el contenido de las celdas,
                       que se describen solas. */}
-                  <div className="fila-despacho fila-cabecera" aria-hidden="true">
+                  <div className="fila-despacho fila-cabecera">
+                    <CheckboxTodosSeleccion cantidad={delDia.length} />
                     <span>Fecha</span>
                     <span>Doc.</span>
                     <span>Guía</span>

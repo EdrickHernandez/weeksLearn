@@ -1,6 +1,7 @@
 import * as React from 'react'
 import type { Despacho } from '../schemas'
 import { formatClp, sumBultos } from '../service'
+import { CheckboxSeleccion, useSeleccionExportacion } from './seleccion-exportacion'
 
 /** Fecha alone de la jornada: solo día-mes ("04-11") — la lista es idéntica al historial. */
 const FORMATO_FECHA = new Intl.DateTimeFormat('es-CL', {
@@ -21,22 +22,34 @@ export type DespachoFilaProps = {
  * incluidos.
  */
 export function DespachoFila({ despacho, onAbrirFicha }: DespachoFilaProps) {
+  const seleccion = useSeleccionExportacion()
+  const enModoSeleccion = seleccion?.modoSeleccion ?? false
   const abrir = () => onAbrirFicha(despacho)
 
   return (
     <article
-      className={`fila-despacho${despacho.entregado ? ' fila-entregada' : ''}`}
-      role="button"
-      tabIndex={0}
-      title="Abrir ficha del despacho"
-      onClick={abrir}
-      onKeyDown={(e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault()
-          abrir()
-        }
-      }}
+      className={`fila-despacho${despacho.entregado ? ' fila-entregada' : ''}${
+        enModoSeleccion ? ' fila-con-seleccion' : ''
+      }`}
+      role={enModoSeleccion ? undefined : 'button'}
+      tabIndex={enModoSeleccion ? undefined : 0}
+      title={enModoSeleccion ? undefined : 'Abrir ficha del despacho'}
+      onClick={enModoSeleccion ? undefined : abrir}
+      onKeyDown={
+        enModoSeleccion
+          ? undefined
+          : (e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault()
+                abrir()
+              }
+            }
+      }
     >
+      <CheckboxSeleccion
+        id={despacho.id}
+        etiqueta={`Seleccionar despacho ${despacho.numeroDocumento}`}
+      />
       <time className="fila-hora" dateTime={despacho.despachadoAt}>
         {FORMATO_FECHA.format(new Date(despacho.despachadoAt))}
       </time>
