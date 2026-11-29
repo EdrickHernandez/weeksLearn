@@ -71,9 +71,15 @@ export function armarWorkbookJornada(delDia: readonly Despacho[]): ExcelJS.Workb
 /** Coreografía de descarga compartida: bytes en RAM → Blob (archivo en
  *  memoria) → URL temporal → un <a> invisible finge el click → el browser
  *  lo baja a disco → la URL se libera (mismo porqué que liberar una pool). */
-async function descargarXlsx(despachos: readonly Despacho[], nombreArchivo: string): Promise<void> {
-  const workbook = armarWorkbookJornada(despachos)
-  const bytes = await workbook.xlsx.writeBuffer()
+async function descargarDesdeServidor(
+  ids: readonly string[],
+  nombreArchivo: string,
+): Promise<void> {
+  const { exportarDespachosFn } = await import('./functions')
+  const resultado = await exportarDespachosFn({ data: { ids: [...ids], nombreArchivo } })
+  if (!resultado.ok) throw new Error(resultado.error.message)
+
+  const bytes = Uint8Array.from(atob(resultado.data.base64), (caracter) => caracter.charCodeAt(0))
   const blob = new Blob([bytes], {
     type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
   })
@@ -89,7 +95,10 @@ export async function exportarJornada(
   delDia: readonly Despacho[],
   referencia: Date,
 ): Promise<void> {
-  await descargarXlsx(delDia, nombreArchivoJornada(referencia))
+  await descargarDesdeServidor(
+    delDia.map(({ id }) => id),
+    nombreArchivoJornada(referencia),
+  )
 }
 
 /** El listado filtrado viaja con SU nombre (sufijo -filtro) para no confundirlo con la jornada. */
@@ -97,5 +106,8 @@ export async function exportarFiltro(
   resultados: readonly Despacho[],
   referencia: Date,
 ): Promise<void> {
-  await descargarXlsx(resultados, nombreArchivoFiltro(referencia))
+  await descargarDesdeServidor(
+    resultados.map(({ id }) => id),
+    nombreArchivoFiltro(referencia),
+  )
 }

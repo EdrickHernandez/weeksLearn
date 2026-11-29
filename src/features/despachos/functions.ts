@@ -1,7 +1,8 @@
 import { createServerFn } from '@tanstack/react-start'
-import { getUser } from '~/server/auth/session'
+import { getCurrentProfile, getUser, type AppRole } from '~/server/auth/session'
 import { getSupabaseServerClient } from '~/server/db/supabase-server'
 import * as repo from '~/server/services/despachos'
+import { crearExcelDespachos } from '~/server/services/exportar-despachos'
 import {
   createDespachoInputSchema,
   createEntregaInputSchema,
@@ -13,6 +14,7 @@ import {
   type EntregaResult,
   type PaginaDespachos,
   type ServiceError,
+  exportDespachosInputSchema,
 } from './schemas'
 import {
   buildDespachoBultosValues,
@@ -41,10 +43,15 @@ function forbidden(): { ok: false; error: ServiceError } {
     ok: false,
     error: {
       code: 'forbidden',
-      message: 'No tienes permisos para registrar entregas.',
+      message: 'No tienes permisos para realizar esta operación.',
       status: 403,
     },
   }
+}
+
+async function tieneRol(user: NonNullable<Awaited<ReturnType<typeof getUser>>>, roles: AppRole[]) {
+  const profile = await getCurrentProfile(user)
+  return profile !== null && roles.includes(profile.rol)
 }
 
 function notFound(): { ok: false; error: ServiceError } {
@@ -62,6 +69,10 @@ function dbError(mensaje: string): { ok: false; error: ServiceError } {
   }
 }
 
+function conflict(mensaje: string): { ok: false; error: ServiceError } {
+  return { ok: false, error: { code: 'conflict', message: mensaje, status: 409 } }
+}
+
 export const listDespachosFn = createServerFn({ method: 'GET' })
   .validator(listadoDespachosInputSchema)
   .handler(async ({ data }): Promise<DespachoResult<PaginaDespachos>> => {
@@ -69,6 +80,7 @@ export const listDespachosFn = createServerFn({ method: 'GET' })
     if (!user) return unauthorized()
 
     try {
+      if (!(await tieneRol(user, ['admin', 'vendedor']))) return forbidden()
       const db = getSupabaseServerClient()
       // Los filtros ya llegaron validados y normalizados (fronteras ISO UTC,
       // página 1-based). El repo los compone en la query PostgREST y trae
@@ -91,6 +103,7 @@ export const getDespachoFn = createServerFn({ method: 'GET' })
     if (!user) return unauthorized()
 
     try {
+      if (!(await tieneRol(user, ['admin', 'vendedor']))) return forbidden()
       const db = getSupabaseServerClient()
       const row = await repo.getDespacho(db, user.id, data.id)
       if (!row) return notFound()
@@ -108,6 +121,7 @@ export const createDespachoFn = createServerFn({ method: 'POST' })
     if (!user) return unauthorized()
 
     try {
+      if (!(await tieneRol(user, ['admin']))) return forbidden()
       const db = getSupabaseServerClient()
       // 1) el padre debe existir primero (la FK de bultos lo exige),
       // 2) luego sus bultos, 3) se relee completo para responder tipado.
@@ -129,9 +143,9 @@ export const createEntregaFn = createServerFn({ method: 'POST' })
   .handler(async ({ data }): Promise<EntregaResult<{ despachoId: string }>> => {
     const user = await getUser()
     if (!user) return unauthorized()
-    if (user.app_metadata?.rol !== 'admin') return forbidden()
 
     try {
+      if (!(await tieneRol(user, ['admin']))) return forbidden()
       const db = getSupabaseServerClient()
       const propio = await repo.despachoPropio(db, user.id, data.despachoId)
       if (!propio) return notFound()
@@ -151,6 +165,7 @@ export const updateDespachoFn = createServerFn({ method: 'POST' })
     if (!user) return unauthorized()
 
     try {
+      if (!(await tieneRol(user, ['admin']))) return forbidden()
       const db = getSupabaseServerClient()
       const { id, ...input } = data
       const row = await repo.updateDespacho(db, user.id, id, buildDespachoUpdate(input))
@@ -176,6 +191,7 @@ export const deleteDespachoFn = createServerFn({ method: 'POST' })
     if (!user) return unauthorized()
 
     try {
+      if (!(await tieneRol(user, ['admin']))) return forbidden()
       const db = getSupabaseServerClient()
       const eliminado = await repo.deleteDespacho(db, user.id, data.id)
       if (!eliminado) return notFound()
@@ -183,5 +199,31 @@ export const deleteDespachoFn = createServerFn({ method: 'POST' })
     } catch (error) {
       console.error('[despachos] delete falló:', error)
       return dbError('No se pudo eliminar el despacho. Intenta de nuevo.')
+    }
+  })
+
+export const exportarDespachosFn = createServerFn({ method: 'POST' })
+  .validator(exportDespachosInputSchema)
+  .handler(async ({ data }): Promise<DespachoResult<{ base64: string; nombreArchivo: string }>> => {
+    const user = await getUser()
+    if (!user) return unauthorized()
+
+    try {
+      if (!(await tieneRol(user, ['admin']))) return forbidden()
+
+      const despachos = await repo.getDespachosByIds(getSupabaseServerClient(), data.ids)
+      const idsEncontrados = new Set(despachos.map(({ id }) => id))
+      if (data.ids.some((id) => !idsEncontrados.has(id))) {
+        return conflict('No se pudo exportar: uno de los despachos seleccionados ya no existe.')
+      }
+
+      const bytes = await crearExcelDespachos(despachos.map(toDespacho))
+      return {
+        ok: true,
+        data: { base64: Buffer.from(bytes).toString('base64'), nombreArchivo: data.nombreArchivo },
+      }
+    } catch (error) {
+      console.error('[despachos] export falló:', error)
+      return dbError('No se pudo exportar. Intenta de nuevo.')
     }
   })
