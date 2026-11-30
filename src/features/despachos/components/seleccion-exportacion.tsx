@@ -6,6 +6,7 @@ export type SeleccionExportacionProps = {
   onExportar: (ids: readonly string[]) => void
   resumen?: React.ReactNode
   children: React.ReactNode
+  permitirExportacion?: boolean
 }
 
 const IDS_VACIOS = new Set<string>()
@@ -69,6 +70,7 @@ export function SeleccionExportacion({
   onExportar,
   resumen,
   children,
+  permitirExportacion = true,
 }: SeleccionExportacionProps) {
   const [modoSeleccion, setModoSeleccion] = React.useState(false)
   const [seleccion, setSeleccion] = React.useState<{ clave: string; ids: Set<string> }>(() => ({
@@ -131,11 +133,11 @@ export function SeleccionExportacion({
       >
         <div className="seleccion-exportacion-acciones">
           <div className="seleccion-exportacion-resumen">{resumen}</div>
-          {!modoSeleccion ? (
+          {permitirExportacion && !modoSeleccion ? (
             <button type="button" onClick={() => setModoSeleccion(true)}>
               Marcar para exportar
             </button>
-          ) : (
+          ) : permitirExportacion ? (
             <>
               <span className="muted" aria-live="polite">
                 {idsSeleccionados.size} seleccionados
@@ -151,7 +153,7 @@ export function SeleccionExportacion({
                 Cancelar
               </button>
             </>
-          )}
+          ) : null}
         </div>
 
         {children}

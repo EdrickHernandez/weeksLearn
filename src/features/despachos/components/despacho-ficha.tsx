@@ -14,6 +14,7 @@ export type DespachoFichaProps = {
   onEditar: () => void
   onEliminar: () => void
   onRegistrarEntrega: () => void
+  soloLectura?: boolean
 }
 
 /** Par etiqueta/valor de la ficha: etiqueta tenue, dato en tinta. */
@@ -46,6 +47,7 @@ export function DespachoFicha({
   onEditar,
   onEliminar,
   onRegistrarEntrega,
+  soloLectura = false,
 }: DespachoFichaProps) {
   // Confirmación inline de borrado: estado local de componente.
   const [confirmando, setConfirmando] = React.useState(false)
@@ -61,9 +63,11 @@ export function DespachoFicha({
           </h2>
           <p className="ficha-fecha">{FORMATO_FECHA.format(new Date(despacho.despachadoAt))}</p>
         </div>
-        <button type="button" className="ficha-accion-principal" onClick={onRegistrarEntrega}>
-          Registrar entrega
-        </button>
+        {!soloLectura ? (
+          <button type="button" className="ficha-accion-principal" onClick={onRegistrarEntrega}>
+            Registrar entrega
+          </button>
+        ) : null}
       </div>
 
       <div className="ficha-datos">
@@ -93,32 +97,34 @@ export function DespachoFicha({
         <Dato etiqueta="Vehículo">{despacho.vehiculo ?? '—'}</Dato>
       </div>
 
-      <div className="ficha-acciones">
-        {confirmando ? (
-          <div className="ficha-confirmar">
-            <span>¿Eliminar este despacho?</span>
-            <button type="button" className="btn-danger" onClick={onEliminar}>
-              Sí, eliminar
-            </button>
-            <button type="button" className="btn-ghost" onClick={() => setConfirmando(false)}>
-              No
-            </button>
-          </div>
-        ) : (
-          <>
-            <button
-              type="button"
-              className="btn-ghost btn-danger-text"
-              onClick={() => setConfirmando(true)}
-            >
-              Eliminar
-            </button>
-            <button type="button" onClick={onEditar}>
-              Editar despacho
-            </button>
-          </>
-        )}
-      </div>
+      {!soloLectura ? (
+        <div className="ficha-acciones">
+          {confirmando ? (
+            <div className="ficha-confirmar">
+              <span>¿Eliminar este despacho?</span>
+              <button type="button" className="btn-danger" onClick={onEliminar}>
+                Sí, eliminar
+              </button>
+              <button type="button" className="btn-ghost" onClick={() => setConfirmando(false)}>
+                No
+              </button>
+            </div>
+          ) : (
+            <>
+              <button
+                type="button"
+                className="btn-ghost btn-danger-text"
+                onClick={() => setConfirmando(true)}
+              >
+                Eliminar
+              </button>
+              <button type="button" onClick={onEditar}>
+                Editar despacho
+              </button>
+            </>
+          )}
+        </div>
+      ) : null}
     </>
   )
 }

@@ -85,6 +85,8 @@ export function DashboardPage() {
   // con sus criterios ocultos dejarían al operador sin línea de salida.
   const [filtrosAbierto, setFiltrosAbierto] = React.useState(hayFiltros)
   const { data, isPending, isFetching, isError, error, refetch } = useDespachosQuery(filtros)
+  const { data: sessionUser } = useSessionQuery()
+  const esAdmin = sessionUser?.rol === 'admin'
 
   // Página plana + total del COUNT (viajan juntos desde la Server Function).
   // useMemo: cada render recrearía el `?? EMPTY` y rompería los memo aguas abajo.
@@ -155,6 +157,7 @@ export function DashboardPage() {
   // El form de pantalla completa SOLO crea; la edición vive en la ficha
   // (dialog) con el mismo DespachoForm montado adentro.
   const errorDeServidor = crear.error ? mensajeDeError(crear.error) : null
+  const [errorExportacion, setErrorExportacion] = React.useState<string | null>(null)
 
   function handleGuardar(input: DespachoInput) {
     crear.mutate(input, { onSuccess: () => setForm({ modo: 'cerrado' }) })
@@ -190,10 +193,19 @@ export function DashboardPage() {
     void navigate({ search: {}, replace: true })
   }
 
-  function exportarSeleccionados(ids: readonly string[]) {
+  async function exportarSeleccionados(ids: readonly string[]) {
     const despachosVisibles = hayFiltros ? despachos : delDia
     const seleccionados = despachosVisibles.filter(({ id }) => ids.includes(id))
-    void (hayFiltros ? exportarFiltro(seleccionados, ahora) : exportarJornada(seleccionados, ahora))
+    setErrorExportacion(null)
+    try {
+      await (hayFiltros
+        ? exportarFiltro(seleccionados, ahora)
+        : exportarJornada(seleccionados, ahora))
+    } catch (error) {
+      setErrorExportacion(
+        error instanceof Error ? error.message : 'No se pudo exportar. Intenta de nuevo.',
+      )
+    }
   }
 
   /**
@@ -245,15 +257,23 @@ export function DashboardPage() {
               >
                 Filtro
               </button>
-              <button
-                type="button"
-                onClick={() => setForm({ modo: 'crear' })}
-                disabled={eliminar.isPending}
-              >
-                Registrar despacho
-              </button>
+              {esAdmin ? (
+                <button
+                  type="button"
+                  onClick={() => setForm({ modo: 'crear' })}
+                  disabled={eliminar.isPending}
+                >
+                  Registrar despacho
+                </button>
+              ) : null}
             </div>
           </header>
+
+          {errorExportacion ? (
+            <p className="card status-error" role="alert">
+              {errorExportacion}
+            </p>
+          ) : null}
 
           <TabsVistas filtros={filtros} ahora={ahora} onCambiar={cambiarFiltros} />
 
@@ -287,7 +307,11 @@ export function DashboardPage() {
               Cargando despachos…
             </p>
           ) : !hayFiltros ? (
-            <SeleccionExportacion despachos={delDia} onExportar={exportarSeleccionados}>
+            <SeleccionExportacion
+              despachos={delDia}
+              onExportar={exportarSeleccionados}
+              permitirExportacion={esAdmin}
+            >
               {delDia.length > 0 ? (
                 <section className="jornada-lista" aria-label="Despachos de hoy">
                   {/* Cabecera visual de columnas (solo guía al ojo): los
@@ -330,6 +354,7 @@ export function DashboardPage() {
                 <SeleccionExportacion
                   despachos={despachos}
                   onExportar={exportarSeleccionados}
+                  permitirExportacion={esAdmin}
                   resumen={
                     <p className="muted" aria-live="polite">
                       {total > despachos.length
@@ -389,6 +414,7 @@ export function DashboardPage() {
         {ficha && ficha.modo === 'ver' ? (
           <DespachoFicha
             despacho={ficha.despacho}
+            soloLectura={!esAdmin}
             onEditar={() => setFicha({ ...ficha, modo: 'editar' })}
             onRegistrarEntrega={() => setFicha({ ...ficha, modo: 'entrega' })}
             onEliminar={() => {

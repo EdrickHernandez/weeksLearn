@@ -303,15 +303,20 @@ export type DespachoBultoValues = { numero: number; peso_kg: number }
 
 /** Contrato de error tipado de las Server Functions (el hook lo convierte a throw con .status). */
 export const serviceErrorSchema = z.object({
-  code: z.enum(['unauthorized', 'forbidden', 'not_found', 'db_error']),
+  code: z.enum(['unauthorized', 'forbidden', 'not_found', 'conflict', 'db_error']),
   message: z.string(),
-  status: z.union([z.literal(401), z.literal(403), z.literal(404), z.literal(500)]),
+  status: z.union([z.literal(401), z.literal(403), z.literal(404), z.literal(409), z.literal(500)]),
 })
 
 export type ServiceError = z.infer<typeof serviceErrorSchema>
 
 export type DespachoResult<T> = { ok: true; data: T } | { ok: false; error: ServiceError }
 export type EntregaResult<T> = { ok: true; data: T } | { ok: false; error: ServiceError }
+
+export const exportDespachosInputSchema = z.object({
+  ids: z.array(z.uuid()).min(1).max(200),
+  nombreArchivo: z.string().regex(/^[\w.-]+\.xlsx$/),
+})
 
 /**
  * Tamaño de página DEFAULT del listado server-side. El operador puede

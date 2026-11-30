@@ -100,6 +100,16 @@ export async function getDespacho(
   return data ? parseDespachoConBultos(data) : null
 }
 
+export async function getDespachosByIds(
+  db: Db,
+  ids: readonly string[],
+): Promise<DespachoConBultosRow[]> {
+  const { data, error } = await db.from('despachos').select(CON_BULTOS).in('id', ids)
+
+  if (error) throw new Error(`No se pudieron obtener los despachos: ${error.message}`)
+  return (data ?? []).map(parseDespachoConBultos)
+}
+
 export async function insertDespacho(
   db: Db,
   userId: string,

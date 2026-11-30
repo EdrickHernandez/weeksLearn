@@ -1,5 +1,5 @@
 import { createServerFn } from '@tanstack/react-start'
-import { getUser } from '~/server/auth/session'
+import { getCurrentProfile, getUser } from '~/server/auth/session'
 import { getSupabaseServerClient } from '~/server/db/supabase-server'
 import { sessionUserSchema, type SessionUser } from './schemas'
 
@@ -15,7 +15,8 @@ export const getSessionUserFn = createServerFn({ method: 'GET' }).handler(
   async (): Promise<SessionUser | null> => {
     const user = await getUser()
     if (!user) return null
-    return sessionUserSchema.parse({ id: user.id, email: user.email })
+    const profile = await getCurrentProfile(user)
+    return sessionUserSchema.parse({ id: user.id, email: user.email, rol: profile?.rol ?? null })
   },
 )
 
