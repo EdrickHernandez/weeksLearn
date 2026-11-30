@@ -6,6 +6,7 @@ import arrowLeft from '../../../../icons/arrow-left (1).svg'
 const TIPOS_DOCUMENTO = [
   { value: 'factura', label: 'Factura' },
   { value: 'boleta', label: 'Boleta' },
+  { value: 'nvi', label: 'NVI' },
 ] as const
 
 const TIPOS_EMBALAJE = [
@@ -76,7 +77,7 @@ function stateInicial(despacho?: Despacho | null): FormState {
   }
   return {
     despachadoAt: ahoraLocal(),
-    tipoDocumento: 'boleta',
+    tipoDocumento: 'factura',
     numeroDocumento: '',
     numeroGuia: '',
     transporte: '',
