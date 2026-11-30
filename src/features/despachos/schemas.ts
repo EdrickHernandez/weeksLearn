@@ -65,6 +65,8 @@ export const createEntregaInputSchema = z.object({
   entrega: entregaInputSchema,
 })
 
+export const updateEntregaInputSchema = createEntregaInputSchema
+
 export type CreateEntregaInput = z.infer<typeof createEntregaInputSchema>
 
 /** Valores snake_case listos para insertar en `public.entregas`. */

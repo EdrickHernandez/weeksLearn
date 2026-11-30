@@ -1,5 +1,6 @@
 import * as React from 'react'
 import type { Despacho } from '../schemas'
+import type { AppRole } from '~/features/auth/schemas'
 import { formatClp, sumBultos } from '../service'
 import { CheckboxSeleccion, useSeleccionExportacion } from './seleccion-exportacion'
 
@@ -12,6 +13,7 @@ const FORMATO_FECHA = new Intl.DateTimeFormat('es-CL', {
 export type DespachoFilaProps = {
   despacho: Despacho
   onAbrirFicha: (despacho: Despacho) => void
+  rol?: AppRole | null
 }
 
 /**
@@ -21,7 +23,7 @@ export type DespachoFilaProps = {
  * flotantes: la ficha es descubrible, teclado (Enter/Espacio) y hover
  * incluidos.
  */
-export function DespachoFila({ despacho, onAbrirFicha }: DespachoFilaProps) {
+export function DespachoFila({ despacho, onAbrirFicha, rol }: DespachoFilaProps) {
   const seleccion = useSeleccionExportacion()
   const enModoSeleccion = seleccion?.modoSeleccion ?? false
   const abrir = () => onAbrirFicha(despacho)
@@ -80,8 +82,8 @@ export function DespachoFila({ despacho, onAbrirFicha }: DespachoFilaProps) {
       <span className="fila-retirado trunc" title={despacho.retiradoPor ?? undefined}>
         {despacho.retiradoPor ?? '—'}
       </span>
-      <span className={`estado-entrega${despacho.entregado ? ' entregado' : ''}`}>
-        {despacho.entregado ? 'Entregado' : '—'}
+      <span className={`estado-entrega${despacho.entregado ? ' entregado' : ' pendiente'}`}>
+        {despacho.entregado ? 'Entregado' : rol === 'admin' ? 'Pendiente' : 'En ruta'}
       </span>
     </article>
   )

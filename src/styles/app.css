@@ -468,6 +468,11 @@ select {
   font-weight: 600;
 }
 
+.estado-entrega.pendiente {
+  color: #b42318;
+  font-weight: 600;
+}
+
 .fila-despacho:last-child {
   border-bottom: none;
 }

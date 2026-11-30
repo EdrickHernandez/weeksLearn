@@ -1,5 +1,5 @@
 import * as React from 'react'
-import { entregaInputSchema, type EntregaInput } from '../schemas'
+import { entregaInputSchema, type Entrega, type EntregaInput } from '../schemas'
 import arrowLeft from '../../../../icons/arrow-left (1).svg'
 
 type TipoEntrega = 'cliente_final' | 'transporte_tercerizado'
@@ -10,6 +10,17 @@ export type EntregaFormProps = {
   onGuardar: (input: EntregaInput) => void
   pending: boolean
   errorDeServidor: string | null
+  entregaInicial?: Entrega | null
+  modoEdicion?: boolean
+}
+
+function fechaChileParaInput(iso: string): string {
+  const partes = new Intl.DateTimeFormat('sv-SE', {
+    timeZone: 'America/Santiago',
+    dateStyle: 'short',
+    timeStyle: 'short',
+  }).format(new Date(iso))
+  return partes.replace(' ', 'T')
 }
 
 /**
@@ -23,8 +34,10 @@ export function EntregaForm({
   onGuardar,
   pending,
   errorDeServidor,
+  entregaInicial = null,
+  modoEdicion = false,
 }: EntregaFormProps) {
-  const [tipo, setTipo] = React.useState<TipoEntrega | null>(null)
+  const [tipo, setTipo] = React.useState<TipoEntrega | null>(entregaInicial?.tipoEntrega ?? null)
   const [error, setError] = React.useState<string | null>(null)
 
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
@@ -78,8 +91,10 @@ export function EntregaForm({
 
       <div className="entrega-form-titulo">
         <div>
-          <span className="ficha-etiqueta">Nueva recepción</span>
-          <h2>Registrar entrega</h2>
+          <span className="ficha-etiqueta">
+            {modoEdicion ? 'Editar recepción' : 'Nueva recepción'}
+          </span>
+          <h2>{modoEdicion ? 'Editar entrega' : 'Registrar entrega'}</h2>
         </div>
       </div>
 
@@ -123,19 +138,52 @@ export function EntregaForm({
           <legend>Datos del cliente final</legend>
           <label>
             Nombre
-            <input name="nombre-cliente" type="text" required />
+            <input
+              name="nombre-cliente"
+              type="text"
+              defaultValue={
+                entregaInicial?.tipoEntrega === 'cliente_final' ? entregaInicial.nombreCliente : ''
+              }
+              required
+            />
           </label>
           <label>
             Apellido
-            <input name="apellido-cliente" type="text" required />
+            <input
+              name="apellido-cliente"
+              type="text"
+              defaultValue={
+                entregaInicial?.tipoEntrega === 'cliente_final'
+                  ? entregaInicial.apellidoCliente
+                  : ''
+              }
+              required
+            />
           </label>
           <label>
             RUT
-            <input name="rut-cliente" type="text" inputMode="text" required />
+            <input
+              name="rut-cliente"
+              type="text"
+              inputMode="text"
+              defaultValue={
+                entregaInicial?.tipoEntrega === 'cliente_final' ? entregaInicial.rutCliente : ''
+              }
+              required
+            />
           </label>
           <label>
             Fecha y hora estimada
-            <input name="entrega-estimada-at" type="datetime-local" required />
+            <input
+              name="entrega-estimada-at"
+              type="datetime-local"
+              defaultValue={
+                entregaInicial?.tipoEntrega === 'cliente_final'
+                  ? fechaChileParaInput(entregaInicial.entregaEstimadaAt)
+                  : ''
+              }
+              required
+            />
           </label>
         </fieldset>
       ) : null}
@@ -145,23 +193,68 @@ export function EntregaForm({
           <legend>Datos del transporte tercerizado</legend>
           <label>
             Nombre del transporte
-            <input name="nombre-transporte" type="text" required />
+            <input
+              name="nombre-transporte"
+              type="text"
+              defaultValue={
+                entregaInicial?.tipoEntrega === 'transporte_tercerizado'
+                  ? entregaInicial.nombreTransporte
+                  : ''
+              }
+              required
+            />
           </label>
           <label>
             Orden de compra
-            <input name="orden-compra" type="text" required />
+            <input
+              name="orden-compra"
+              type="text"
+              defaultValue={
+                entregaInicial?.tipoEntrega === 'transporte_tercerizado'
+                  ? entregaInicial.ordenCompra
+                  : ''
+              }
+              required
+            />
           </label>
           <label>
             RUT del transporte
-            <input name="rut-transporte" type="text" inputMode="text" required />
+            <input
+              name="rut-transporte"
+              type="text"
+              inputMode="text"
+              defaultValue={
+                entregaInicial?.tipoEntrega === 'transporte_tercerizado'
+                  ? entregaInicial.rutTransporte
+                  : ''
+              }
+              required
+            />
           </label>
           <label>
             Fecha y hora de recepción
-            <input name="recibido-at" type="datetime-local" required />
+            <input
+              name="recibido-at"
+              type="datetime-local"
+              defaultValue={
+                entregaInicial?.tipoEntrega === 'transporte_tercerizado'
+                  ? fechaChileParaInput(entregaInicial.recibidoAt)
+                  : ''
+              }
+              required
+            />
           </label>
           <label>
             Nombre de quien recibió <span className="muted">(opcional)</span>
-            <input name="nombre-recibio" type="text" />
+            <input
+              name="nombre-recibio"
+              type="text"
+              defaultValue={
+                entregaInicial?.tipoEntrega === 'transporte_tercerizado'
+                  ? (entregaInicial.nombreRecibio ?? '')
+                  : ''
+              }
+            />
           </label>
         </fieldset>
       ) : null}
@@ -177,7 +270,7 @@ export function EntregaForm({
           Cancelar
         </button>
         <button type="submit" disabled={pending || tipo === null}>
-          {pending ? 'Guardando…' : 'Guardar entrega'}
+          {pending ? 'Guardando…' : modoEdicion ? 'Guardar cambios' : 'Guardar entrega'}
         </button>
       </div>
     </form>
