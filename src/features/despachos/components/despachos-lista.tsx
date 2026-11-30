@@ -99,7 +99,7 @@ function DespachoFilaHistorica({ despacho, onAbrirFicha, rol }: DespachoFilaHist
         {FORMATO_FECHA.format(new Date(despacho.despachadoAt))}
       </time>
       <span className="fila-doc">
-        {despacho.tipoDocumento === 'factura' ? 'Fact.' : 'Bol.'} {despacho.numeroDocumento}
+        {abreviaturaDocumento(despacho.tipoDocumento)} {despacho.numeroDocumento}
       </span>
       <span className="fila-num">{despacho.numeroGuia}</span>
       <span className="trunc" title={despacho.transporte}>
@@ -130,6 +130,12 @@ function DespachoFilaHistorica({ despacho, onAbrirFicha, rol }: DespachoFilaHist
       </span>
     </article>
   )
+}
+
+function abreviaturaDocumento(tipo: Despacho['tipoDocumento']): string {
+  if (tipo === 'factura') return 'Fact.'
+  if (tipo === 'boleta') return 'Bol.'
+  return 'NVI'
 }
 
 /** Desglose de pesos para el tooltip de la celda Peso (como en la jornada). */

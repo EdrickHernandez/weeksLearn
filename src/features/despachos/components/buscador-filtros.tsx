@@ -7,6 +7,7 @@ const TIPOS_DOCUMENTO_FILTRO = [
   { value: '', label: 'Todos' },
   { value: 'factura', label: 'Factura' },
   { value: 'boleta', label: 'Boleta' },
+  { value: 'nvi', label: 'NVI' },
 ] as const
 
 /** Opciones del selector "Mostrar" (tamaño de página ⇒ ?porPagina=N en la URL). */

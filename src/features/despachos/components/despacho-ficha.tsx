@@ -63,7 +63,7 @@ export function DespachoFicha({
       <div className="ficha-cabecera">
         <div>
           <h2 className="ficha-titulo fila-doc">
-            {despacho.tipoDocumento === 'factura' ? 'Fact.' : 'Bol.'} {despacho.numeroDocumento}
+            {abreviaturaDocumento(despacho.tipoDocumento)} {despacho.numeroDocumento}
           </h2>
           <p className="ficha-fecha">{FORMATO_FECHA.format(new Date(despacho.despachadoAt))}</p>
         </div>
@@ -171,4 +171,10 @@ export function DespachoFicha({
       ) : null}
     </>
   )
+}
+
+function abreviaturaDocumento(tipo: Despacho['tipoDocumento']): string {
+  if (tipo === 'factura') return 'Fact.'
+  if (tipo === 'boleta') return 'Bol.'
+  return 'NVI'
 }

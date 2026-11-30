@@ -8,7 +8,7 @@ import { isRutValido, normalizeRut } from './rut'
  */
 
 /** Dominios cerrados del negocio (CHECK constraints en PostgreSQL). */
-export const tipoDocumentoSchema = z.enum(['factura', 'boleta'])
+export const tipoDocumentoSchema = z.enum(['factura', 'boleta', 'nvi'])
 export const tipoEmbalajeSchema = z.enum(['caja', 'pallet', 'alusado'])
 export const vehiculoSchema = z.enum(['moto', 'furgon', 'camion', 'camioneta', 'otro'])
 export type TipoDocumento = z.infer<typeof tipoDocumentoSchema>
