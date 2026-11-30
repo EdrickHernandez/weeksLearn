@@ -1,11 +1,13 @@
 import { createServerFn } from '@tanstack/react-start'
-import { getCurrentProfile, getUser, type AppRole } from '~/server/auth/session'
+import { getCurrentProfile, getUser } from '~/server/auth/session'
+import type { AppRole } from '~/features/auth/schemas'
 import { getSupabaseServerClient } from '~/server/db/supabase-server'
 import * as repo from '~/server/services/despachos'
 import { crearExcelDespachos } from '~/server/services/exportar-despachos'
 import {
   createDespachoInputSchema,
   createEntregaInputSchema,
+  updateEntregaInputSchema,
   despachoIdSchema,
   listadoDespachosInputSchema,
   updateDespachoInputSchema,
@@ -158,6 +160,28 @@ export const createEntregaFn = createServerFn({ method: 'POST' })
     }
   })
 
+export const updateEntregaFn = createServerFn({ method: 'POST' })
+  .validator(updateEntregaInputSchema)
+  .handler(async ({ data }): Promise<EntregaResult<{ despachoId: string }>> => {
+    const user = await getUser()
+    if (!user) return unauthorized()
+
+    try {
+      if (!(await tieneRol(user, ['admin']))) return forbidden()
+      const db = getSupabaseServerClient()
+      const row = await repo.updateEntrega(
+        db,
+        data.despachoId,
+        buildEntregaInsert(data.despachoId, data.entrega),
+      )
+      if (!row) return notFound()
+      return { ok: true, data: { despachoId: row.despacho_id } }
+    } catch (error) {
+      console.error('[entregas] update falló:', error)
+      return dbError('No se pudo actualizar la entrega. Intenta de nuevo.')
+    }
+  })
+
 export const updateDespachoFn = createServerFn({ method: 'POST' })
   .validator(updateDespachoInputSchema)
   .handler(async ({ data }): Promise<DespachoResult<Despacho>> => {
@@ -193,6 +217,9 @@ export const deleteDespachoFn = createServerFn({ method: 'POST' })
     try {
       if (!(await tieneRol(user, ['admin']))) return forbidden()
       const db = getSupabaseServerClient()
+      if (await repo.despachoTieneEntrega(db, data.id)) {
+        return conflict('No se puede eliminar un despacho que ya fue entregado.')
+      }
       const eliminado = await repo.deleteDespacho(db, user.id, data.id)
       if (!eliminado) return notFound()
       return { ok: true, data: { id: data.id } }

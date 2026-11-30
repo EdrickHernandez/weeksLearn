@@ -14,6 +14,7 @@ import { useCreateDespachoMutation } from '~/features/despachos/mutations/use-cr
 import { useDeleteDespachoMutation } from '~/features/despachos/mutations/use-delete-despacho'
 import { useUpdateDespachoMutation } from '~/features/despachos/mutations/use-update-despacho'
 import { useCreateEntregaMutation } from '~/features/despachos/mutations/use-create-entrega'
+import { useUpdateEntregaMutation } from '~/features/despachos/mutations/use-update-entrega'
 import { BuscadorFiltros } from '~/features/despachos/components/buscador-filtros'
 import { DespachoForm } from '~/features/despachos/components/despacho-form'
 import { DespachoFicha } from '~/features/despachos/components/despacho-ficha'
@@ -24,6 +25,7 @@ import { SeleccionExportacion } from '~/features/despachos/components/seleccion-
 import { CheckboxTodosSeleccion } from '~/features/despachos/components/seleccion-exportacion'
 import { TabsVistas } from '~/features/despachos/components/tabs-vistas'
 import { useDespachosQuery } from '~/features/despachos/queries/use-despachos'
+import { useDespachosRealtime } from '~/features/despachos/realtime/use-despachos-realtime'
 import { exportarFiltro, exportarJornada } from '~/features/despachos/exportar-jornada'
 import {
   despachosDelDia,
@@ -38,7 +40,7 @@ import arrowLeft from '../../icons/arrow-left (1).svg'
 
 type ModoForm = { modo: 'cerrado' } | { modo: 'crear' }
 
-type Ficha = { despacho: Despacho; modo: 'ver' | 'editar' | 'entrega' }
+type Ficha = { despacho: Despacho; modo: 'ver' | 'editar' | 'entrega' | 'editar-entrega' }
 
 /** Página vacía compartida: referencialmente estable para los memo. */
 const EMPTY: Despacho[] = []
@@ -85,6 +87,7 @@ export function DashboardPage() {
   // con sus criterios ocultos dejarían al operador sin línea de salida.
   const [filtrosAbierto, setFiltrosAbierto] = React.useState(hayFiltros)
   const { data, isPending, isFetching, isError, error, refetch } = useDespachosQuery(filtros)
+  useDespachosRealtime()
   const { data: sessionUser } = useSessionQuery()
   const esAdmin = sessionUser?.rol === 'admin'
 
@@ -99,6 +102,7 @@ export function DashboardPage() {
   const crear = useCreateDespachoMutation()
   const actualizar = useUpdateDespachoMutation()
   const crearEntrega = useCreateEntregaMutation()
+  const actualizarEntrega = useUpdateEntregaMutation()
   const eliminar = useDeleteDespachoMutation()
 
   const [form, setForm] = React.useState<ModoForm>({ modo: 'cerrado' })
@@ -112,6 +116,7 @@ export function DashboardPage() {
   const [ficha, setFicha] = React.useState<Ficha | null>(null)
 
   function abrirFicha(despacho: Despacho) {
+    eliminar.reset()
     setFicha({ despacho, modo: 'ver' })
     refDialog.current?.showModal()
   }
@@ -165,10 +170,8 @@ export function DashboardPage() {
 
   function handleGuardarEntrega(input: EntregaInput) {
     if (!ficha) return
-    crearEntrega.mutate(
-      { despachoId: ficha.despacho.id, entrega: input },
-      { onSuccess: cerrarFicha },
-    )
+    const mutation = ficha.modo === 'editar-entrega' ? actualizarEntrega : crearEntrega
+    mutation.mutate({ despachoId: ficha.despacho.id, entrega: input }, { onSuccess: cerrarFicha })
   }
 
   /** Commitea cambios de filtro a la URL (los valida validateSearch).
@@ -331,7 +334,12 @@ export function DashboardPage() {
                     <span>Estado</span>
                   </div>
                   {delDia.map((despacho) => (
-                    <DespachoFila key={despacho.id} despacho={despacho} onAbrirFicha={abrirFicha} />
+                    <DespachoFila
+                      key={despacho.id}
+                      despacho={despacho}
+                      onAbrirFicha={abrirFicha}
+                      rol={sessionUser?.rol}
+                    />
                   ))}
                 </section>
               ) : null}
@@ -363,7 +371,11 @@ export function DashboardPage() {
                     </p>
                   }
                 >
-                  <DespachosLista despachos={despachos} onAbrirFicha={abrirFicha} />
+                  <DespachosLista
+                    despachos={despachos}
+                    onAbrirFicha={abrirFicha}
+                    rol={sessionUser?.rol}
+                  />
                 </SeleccionExportacion>
               )}
 
@@ -417,10 +429,11 @@ export function DashboardPage() {
             soloLectura={!esAdmin}
             onEditar={() => setFicha({ ...ficha, modo: 'editar' })}
             onRegistrarEntrega={() => setFicha({ ...ficha, modo: 'entrega' })}
+            onEditarEntrega={() => setFicha({ ...ficha, modo: 'editar-entrega' })}
             onEliminar={() => {
-              eliminar.mutate(ficha.despacho.id)
-              cerrarFicha()
+              eliminar.mutate(ficha.despacho.id, { onSuccess: cerrarFicha })
             }}
+            errorDeServidor={eliminar.error ? mensajeDeError(eliminar.error) : null}
           />
         ) : null}
 
@@ -453,13 +466,22 @@ export function DashboardPage() {
           </>
         ) : null}
 
-        {ficha && ficha.modo === 'entrega' ? (
+        {ficha && (ficha.modo === 'entrega' || ficha.modo === 'editar-entrega') ? (
           <EntregaForm
+            key={`${ficha.modo}-${ficha.despacho.id}`}
             onVolverFicha={() => setFicha({ ...ficha, modo: 'ver' })}
             onCancelar={cerrarFicha}
             onGuardar={handleGuardarEntrega}
-            pending={crearEntrega.isPending}
-            errorDeServidor={crearEntrega.error ? mensajeDeError(crearEntrega.error) : null}
+            pending={crearEntrega.isPending || actualizarEntrega.isPending}
+            errorDeServidor={
+              crearEntrega.error
+                ? mensajeDeError(crearEntrega.error)
+                : actualizarEntrega.error
+                  ? mensajeDeError(actualizarEntrega.error)
+                  : null
+            }
+            entregaInicial={ficha.modo === 'editar-entrega' ? ficha.despacho.entrega : null}
+            modoEdicion={ficha.modo === 'editar-entrega'}
           />
         ) : null}
       </dialog>

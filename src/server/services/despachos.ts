@@ -161,6 +161,33 @@ export async function insertEntrega(
   return data
 }
 
+export async function updateEntrega(
+  db: Db,
+  despachoId: string,
+  values: EntregaInsertValues,
+): Promise<{ despacho_id: string } | null> {
+  const { data, error } = await db
+    .from('entregas')
+    .update(values)
+    .eq('despacho_id', despachoId)
+    .select('despacho_id')
+    .maybeSingle()
+
+  if (error) throw new Error(`No se pudo actualizar la entrega: ${error.message}`)
+  return data
+}
+
+export async function despachoTieneEntrega(db: Db, despachoId: string): Promise<boolean> {
+  const { data, error } = await db
+    .from('entregas')
+    .select('despacho_id')
+    .eq('despacho_id', despachoId)
+    .maybeSingle()
+
+  if (error) throw new Error(`No se pudo verificar la entrega: ${error.message}`)
+  return data !== null
+}
+
 export async function deleteBultos(db: Db, despachoId: string): Promise<void> {
   const { error } = await db.from('despacho_bultos').delete().eq('despacho_id', despachoId)
 

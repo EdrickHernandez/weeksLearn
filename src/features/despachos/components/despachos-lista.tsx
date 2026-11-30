@@ -1,5 +1,6 @@
 import * as React from 'react'
 import type { Despacho } from '../schemas'
+import type { AppRole } from '~/features/auth/schemas'
 import { formatClp, sumBultos } from '../service'
 import {
   CheckboxSeleccion,
@@ -16,6 +17,7 @@ const FORMATO_FECHA = new Intl.DateTimeFormat('es-CL', {
 export type DespachosListaProps = {
   despachos: readonly Despacho[]
   onAbrirFicha: (despacho: Despacho) => void
+  rol?: AppRole | null
 }
 
 /**
@@ -24,7 +26,7 @@ export type DespachosListaProps = {
  * subgrid. La fila entera es el botón que abre la ficha — Editar/Eliminar
  * viven en la ficha (nada de acciones flotantes duplicadas).
  */
-export function DespachosLista({ despachos, onAbrirFicha }: DespachosListaProps) {
+export function DespachosLista({ despachos, onAbrirFicha, rol }: DespachosListaProps) {
   return (
     <div className="historial-wrap">
       <section className="historial-lista" aria-label="Despachos del historial">
@@ -50,6 +52,7 @@ export function DespachosLista({ despachos, onAbrirFicha }: DespachosListaProps)
             key={despacho.id}
             despacho={despacho}
             onAbrirFicha={onAbrirFicha}
+            rol={rol}
           />
         ))}
       </section>
@@ -60,9 +63,10 @@ export function DespachosLista({ despachos, onAbrirFicha }: DespachosListaProps)
 type DespachoFilaHistoricaProps = {
   despacho: Despacho
   onAbrirFicha: (despacho: Despacho) => void
+  rol?: AppRole | null
 }
 
-function DespachoFilaHistorica({ despacho, onAbrirFicha }: DespachoFilaHistoricaProps) {
+function DespachoFilaHistorica({ despacho, onAbrirFicha, rol }: DespachoFilaHistoricaProps) {
   const seleccion = useSeleccionExportacion()
   const enModoSeleccion = seleccion?.modoSeleccion ?? false
   const abrir = () => onAbrirFicha(despacho)
@@ -121,8 +125,8 @@ function DespachoFilaHistorica({ despacho, onAbrirFicha }: DespachoFilaHistorica
       <span className="trunc" title={despacho.retiradoPor ?? undefined}>
         {despacho.retiradoPor ?? '—'}
       </span>
-      <span className={`estado-entrega${despacho.entregado ? ' entregado' : ''}`}>
-        {despacho.entregado ? 'Entregado' : '—'}
+      <span className={`estado-entrega${despacho.entregado ? ' entregado' : ' pendiente'}`}>
+        {despacho.entregado ? 'Entregado' : rol === 'admin' ? 'Pendiente' : 'En ruta'}
       </span>
     </article>
   )

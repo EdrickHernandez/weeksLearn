@@ -1,7 +1,6 @@
 import { getSupabaseServerClient } from '../db/supabase-server'
 import type { User } from '@supabase/supabase-js'
-
-export type AppRole = 'admin' | 'vendedor'
+import type { AppRole } from '~/features/auth/schemas'
 
 export type CurrentProfile = {
   id: string
