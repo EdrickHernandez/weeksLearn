@@ -1,0 +1,44 @@
+sequenceDiagram
+    actor U as Usuario
+    participant UI as despacho-form.tsx
+    participant M as useCreateDespachoMutation
+    participant F as createDespachoFn
+    participant A as Auth y autorización
+    participant S as server/services/despachos.ts
+    participant DB as Supabase PostgreSQL
+    participant RLS as GRANT + RLS
+    participant RT as Supabase Realtime
+    participant Q as TanStack Query
+
+    U->>UI: Completa y envía formulario
+    UI->>M: mutate(input)
+    M->>F: Invoca createDespachoFn(input)
+
+    F->>F: Valida input con Zod
+    F->>A: getUser() y getCurrentProfile()
+    A-->>F: Usuario autenticado + rol
+
+    F->>F: Comprueba rol admin
+    F->>S: insertDespacho(datos)
+    S->>DB: INSERT en despachos
+    DB->>RLS: Evalúa GRANT y política RLS
+    RLS-->>DB: Permite o rechaza
+
+    DB-->>S: Despacho creado
+    S->>DB: INSERT en despacho_bultos
+    DB->>RLS: Evalúa GRANT y política RLS
+    RLS-->>DB: Permite o rechaza
+
+    DB-->>S: Bultos creados
+    S->>DB: Consulta despacho completo
+    DB-->>S: Despacho + bultos + entrega
+
+    S-->>F: Resultado normalizado
+    F-->>M: Resultado exitoso
+    M-->>UI: Mutación completada
+    UI-->>U: Muestra despacho creado
+
+    DB-->>RT: Evento INSERT/UPDATE
+    RT-->>Q: Invalida queries
+    Q->>F: Refetch de despachos
+    F-->>Q: Lista actualizada

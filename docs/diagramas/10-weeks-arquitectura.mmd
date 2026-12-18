@@ -1,0 +1,21 @@
+flowchart TD
+    U[Usuario] --> R[TanStack Router<br/>/ y /login]
+    R --> UI[React UI<br/>auth y despachos]
+
+    UI --> Q[TanStack Query<br/>queries y mutations]
+    UI --> LOCAL[Estado local<br/>React y Redux Toolkit]
+
+    Q --> F[TanStack Start<br/>Server Functions]
+    F --> AUTH[Auth y autorización<br/>getUser + profiles.rol]
+    F --> SRV[Servicios server-side]
+
+    AUTH --> SA[(Supabase Auth)]
+    SRV --> DB[(Supabase / PostgreSQL)]
+
+    DB --> SEC[GRANT + RLS]
+    DB --> RT[Supabase Realtime]
+    RT --> Q
+
+    IMPORT[import-despachos.ts] --> SRV
+    SRV --> XLSX[ExcelJS / archivo XLSX]
+    XLSX --> U
